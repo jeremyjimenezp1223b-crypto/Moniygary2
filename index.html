@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edgar y Monika - Corazones</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Evita barras de desplazamiento */
+            background-color: #1a1a1a; /* Fondo oscuro moderno */
+            font-family: 'Arial', sans-serif;
+        }
+
+        /* Estilo para el texto principal */
+        #texto-rebote {
+            position: absolute;
+            font-size: 3rem;
+            font-weight: bold;
+            color: #ff4757; /* Color inicial */
+            white-space: nowrap;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.8);
+            z-index: 10; /* Asegura que el texto esté por encima de los corazones */
+            /* Transición suave de color */
+            transition: color 0.1s linear; 
+        }
+
+        /* Estilo base para los corazones que aparecen */
+        .corazon {
+            position: absolute;
+            font-size: 1.5rem;
+            pointer-events: none; /* No interrumpen los clics */
+            z-index: 5;
+            /* Aplicamos la animación definida abajo */
+            animation: estallidoYDesvanecimiento 1s ease-out forwards;
+        }
+
+        /* Animación para que los corazones vuelen y desaparezcan */
+        @keyframes estallidoYDesvanecimiento {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                /* El 'translate' final se sobrescribe por JavaScript para dar dirección */
+                transform: translate(var(--dx), var(--dy)) scale(1.5) rotate(calc(var(--angle) * 1deg));
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="texto-rebote">Edgar y Monika</div>
+
+    <script>
+        const texto = document.getElementById('texto-rebote');
+
+        // Posición inicial aleatoria
+        let x = Math.random() * (window.innerWidth - 300);
+        let y = Math.random() * (window.innerHeight - 100);
+
+        // Velocidad alta (puedes subirla más si quieres)
+        let velocidadX = 10;
+        let velocidadY = 10;
+
+        // Función para generar un color HSL vibrante
+        function colorAleatorio() {
+            const tono = Math.floor(Math.random() * 360);
+            return `hsl(${tono}, 100%, 65%)`;
+        }
+
+        // Función para crear el efecto de corazones
+        function crearEstallidoCorazones(posX, posY, pared) {
+            const numeroCorazones = 8; // Cuántos corazones salen por bote
+
+            for (let i = 0; i < numeroCorazones; i++) {
+                const corazon = document.createElement('span');
+                corazon.innerText = '❤'; // Usamos el símbolo de corazón
+                corazon.classList.add('corazon');
+
+                // Color aleatorio para cada corazón
+                corazon.style.color = colorAleatorio();
+
+                // Posición inicial: donde chocó el texto
+                corazon.style.left = `${posX}px`;
+                corazon.style.top = `${posY}px`;
+
+                // --- Cálculo de la trayectoria (CSS Variables) ---
+                // Generamos un ángulo y distancia aleatoria para el "estallido"
+                let dx, dy;
+                const dispersion = 150; // Distancia máxima que volarán
+
+                // Ajustamos la dirección base según la pared que tocó
+                if (pared === 'izquierda') {
+                    dx = Math.random() * dispersion; // Vuela a la derecha
+                    dy = (Math.random() - 0.5) * dispersion;
+                } else if (pared === 'derecha') {
+                    dx = -Math.random() * dispersion; // Vuela a la izquierda
+                    dy = (Math.random() - 0.5) * dispersion;
+                } else if (pared === 'techo') {
+                    dx = (Math.random() - 0.5) * dispersion;
+                    dy = Math.random() * dispersion; // Vuela hacia abajo
+                } else if (pared === 'suelo') {
+                    dx = (Math.random() - 0.5) * dispersion;
+                    dy = -Math.random() * dispersion; // Vuela hacia arriba
+                }
+
+                const anguloGiro = (Math.random() - 0.5) * 90; // Giro aleatorio
+
+                // Pasamos estos valores calculados al CSS
+                corazon.style.setProperty('--dx', `${dx}px`);
+                corazon.style.setProperty('--dy', `${dy}px`);
+                corazon.style.setProperty('--angle', `${anguloGiro}`);
+
+                // Añadir al documento
+                document.body.appendChild(corazon);
+
+                // IMPORTANTE: Borrar el elemento del DOM cuando termine la animación
+                // para no saturar la memoria del navegador.
+                corazon.addEventListener('animationend', () => {
+                    corazon.remove();
+                });
+            }
+        }
+
+        // Función principal de animación
+        function animar() {
+            const anchoPantalla = window.innerWidth;
+            const altoPantalla = window.innerHeight;
+            const cajaTexto = texto.getBoundingClientRect();
+            
+            let choco = false; 
+            let paredTocada = '';
+            let puntoChoqueX, puntoChoqueY;
+
+            // --- Lógica de Rebote y Estallido ---
+
+            // Choque Derecha
+            if (x + cajaTexto.width >= anchoPantalla) {
+                x = anchoPantalla - cajaTexto.width;
+                velocidadX = -Math.abs(velocidadX);
+                choco = true;
+                paredTocada = 'derecha';
+                puntoChoqueX = anchoPantalla;
+                puntoChoqueY = y + cajaTexto.height / 2;
+            } 
+            // Choque Izquierda
+            else if (x <= 0) {
+                x = 0;
+                velocidadX = Math.abs(velocidadX);
+                choco = true;
+                paredTocada = 'izquierda';
+                puntoChoqueX = 0;
+                puntoChoqueY = y + cajaTexto.height / 2;
+            }
+
+            // Choque Suelo
+            if (y + cajaTexto.height >= altoPantalla) {
+                y = altoPantalla - cajaTexto.height;
+                velocidadY = -Math.abs(velocidadY);
+                choco = true;
+                paredTocada = 'suelo';
+                puntoChoqueX = x + cajaTexto.width / 2;
+                puntoChoqueY = altoPantalla;
+            } 
+            // Choque Techo
+            else if (y <= 0) {
+                y = 0;
+                velocidadY = Math.abs(velocidadY);
+                choco = true;
+                paredTocada = 'techo';
+                puntoChoqueX = x + cajaTexto.width / 2;
+                puntoChoqueY = 0;
+            }
+
+            // Si hubo choque, activamos los efectos
+            if (choco) {
+                // 1. Cambiar color del texto principal
+                texto.style.color = colorAleatorio();
+                // 2. Sacar corazones
+                crearEstallidoCorazones(puntoChoqueX, puntoChoqueY, paredTocada);
+            }
+
+            // Actualizar posición
+            x += velocidadX;
+            y += velocidadY;
+
+            // Aplicar movimiento
+            texto.style.transform = `translate(${x}px, ${y}px)`;
+
+            // Siguiente cuadro
+            requestAnimationFrame(animar);
+        }
+
+        // Iniciar
+        animar();
+    </script>
+
+</body>
+</html>
